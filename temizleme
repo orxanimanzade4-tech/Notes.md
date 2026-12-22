@@ -1,0 +1,27 @@
+# ================= 2. TƏMİZLƏMƏ =================
+# Hər addımdan sonra shape yazdırırıq (təmizləmə jurnalı)
+df = ham.copy()                      # orijinala toxunmuruq
+print("Başlanğıc:", df.shape)
+
+# a) Yazılışı standartlaşdırırıq: "kredit" -> "Kredit", "Əmanət " -> "Əmanət"
+df["mehsul_tipi"] = df["mehsul_tipi"].str.strip().str.title()
+print(df["mehsul_tipi"].unique())
+
+# b) Təkrar sətri silirik
+df = df.drop_duplicates()
+print("Təkrar silindi:", df.shape)
+
+# c) Qeyri-real faizi silirik (140%): maska ilə filtr
+df = df[df["illik_faiz"] < 50]
+print("Qeyri-real faiz silindi:", df.shape)
+
+# d) Boş minimum məbləği olan sətri silirik (Bank D, Kredit, 48 ay).
+# Səbəb: minimum məbləği bilinmir, ona görə şərti yoxlamaq olmur.
+# Doldurmuruq, çünki uydurma dəyər yazmaq istəmirik.
+df = df.dropna(subset=["min_mebleg"])
+print("Boş min_mebleg silindi:", df.shape)
+
+print("Boş xana:", df.isna().sum().sum(), " Təkrar:", df.duplicated().sum())
+print("Faiz min və max:", df["illik_faiz"].min(), df["illik_faiz"].max())
+
+df.to_csv("banklar_temiz.csv", index=False)    # təmiz fayl ayrıca saxlanır
