@@ -1,0 +1,114 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "# Qrup 4 · Kredit və əmanət müqayisəsi\n",
+        "Üzvlər: Ərşad Ərşadlı, İsmayıl Məmmədov, Orxan İmanzadə, Fidan Həbibova, İsmət Məcidov"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# Hissə 1 — İdxal və yoxlama · Müəllif: Ərşad Ərşadlı\n",
+        "import pandas as pd\n",
+        "ham = pd.read_csv('qrup4_banklar.csv')\n",
+        "print(ham.shape)\n",
+        "print(ham.isna().sum())\n",
+        "print(ham.duplicated().sum())\n",
+        "print(ham['mehsul_tipi'].unique())\n",
+        "print(ham['illik_faiz'].describe())"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# Hissə 2 — Təmizləmə · Müəllif: İsmayıl Məmmədov\n",
+        "df = ham.copy()\n",
+        "df['mehsul_tipi'] = df['mehsul_tipi'].str.strip().str.title()\n",
+        "df = df.drop_duplicates()\n",
+        "df = df[df['illik_faiz'] < 50]\n",
+        "df = df.dropna(subset=['min_mebleg'])\n",
+        "df.to_csv('banklar_temiz.csv', index=False)\n",
+        "print('Təmiz forma:', df.shape)"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# Hissə 3 — Təhlil və tövsiyə · Müəllif: Orxan İmanzadə\n",
+        "def aylik_odenis(mebleg, illik_faiz, ay):\n",
+        "    r = illik_faiz / 100 / 12\n",
+        "    return mebleg * r / (1 - (1 + r) ** (-ay))\n",
+        "\n",
+        "def emanet_boyume(mebleg, illik_faiz, ay):\n",
+        "    r = illik_faiz / 100 / 12\n",
+        "    balans = float(mebleg)\n",
+        "    for _ in range(int(ay)):\n",
+        "        balans = balans * (1 + r)\n",
+        "    return balans\n",
+        "\n",
+        "def tovsiye(mebleg, tip, ay):\n",
+        "    cedvel = df[(df['mehsul_tipi'] == tip) & (df['muddet_ay'] == ay) & (df['min_mebleg'] <= mebleg)]\n",
+        "    if cedvel.empty:\n",
+        "        return 'Uyğun bank yoxdur'\n",
+        "    cedvel = cedvel.sort_values('illik_faiz', ascending=(tip == 'Kredit'))\n",
+        "    return cedvel.iloc[0]['bank']\n",
+        "\n",
+        "print('Kredit 5000, 24 ay:', tovsiye(5000, 'Kredit', 24))\n",
+        "print('Əmanət 3000, 12 ay:', tovsiye(3000, 'Əmanət', 12))"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# Hissə 4–5 — Qrafiklər və reqressiya · Müəllif: Fidan Həbibova\n",
+        "import matplotlib.pyplot as plt\n",
+        "from sklearn.linear_model import LinearRegression\n",
+        "from sklearn.metrics import mean_absolute_error, r2_score\n",
+        "\n",
+        "kredit = df[df['mehsul_tipi'] == 'Kredit']\n",
+        "emanet = df[df['mehsul_tipi'] == 'Əmanət']\n",
+        "for ad, alt in [('Kredit', kredit), ('Əmanət', emanet)]:\n",
+        "    m = LinearRegression().fit(alt[['muddet_ay']], alt['illik_faiz'])\n",
+        "    pred = m.predict(alt[['muddet_ay']])\n",
+        "    print(ad, 'MAE:', round(mean_absolute_error(alt['illik_faiz'], pred), 2), 'R2:', round(r2_score(alt['illik_faiz'], pred), 3))"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# Hissə 6 — Excel hesabatı · Müəllif: İsmət Məcidov\n",
+        "with pd.ExcelWriter('hesabat.xlsx', engine='openpyxl') as writer:\n",
+        "    df.to_excel(writer, sheet_name='Təmiz məlumat', index=False)\n",
+        "    kredit.pivot_table(index='bank', columns='muddet_ay', values='illik_faiz', aggfunc='mean').to_excel(writer, sheet_name='Kredit faizləri')\n",
+        "    emanet.pivot_table(index='bank', columns='muddet_ay', values='illik_faiz', aggfunc='mean').to_excel(writer, sheet_name='Əmanət faizləri')"
+      ]
+    }
+  ],
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Python 3",
+      "language": "python",
+      "name": "python3"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 4
+}
