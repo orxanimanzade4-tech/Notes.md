@@ -1,0 +1,20 @@
+# Müəllif: [1-ci üzvün adı] — Mərhələ 1 (İdxal və yoxlama)
+import pandas as pd
+
+ham = pd.read_csv("qrup4_banklar.csv")
+
+print(ham.shape)
+print(ham.dtypes)
+print(ham.isna().sum())
+print(ham.duplicated().sum())
+print(ham["mehsul_tipi"].unique())
+print(ham["illik_faiz"].describe())
+
+for faiz in ham["illik_faiz"]:
+    if faiz > 50:
+        print("Qeyri-real faiz:", faiz)
+
+duzgun = ["Kredit", "Əmanət"]
+for tip in ham["mehsul_tipi"]:
+    if tip not in duzgun:
+        print("Səhv yazılış:", repr(tip))
