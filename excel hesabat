@@ -1,0 +1,15 @@
+# Müəllif: [5-ci üzvün adı] — Mərhələ 6 (Excel hesabatı)
+import pandas as pd
+
+df = pd.read_csv("banklar_temiz.csv")
+kredit_cedvel = df[df["mehsul_tipi"] == "Kredit"].pivot_table(
+    index="bank", columns="muddet_ay", values="illik_faiz", aggfunc="mean"
+)
+emanet_cedvel = df[df["mehsul_tipi"] == "Əmanət"].pivot_table(
+    index="bank", columns="muddet_ay", values="illik_faiz", aggfunc="mean"
+)
+
+with pd.ExcelWriter("hesabat.xlsx", engine="openpyxl") as writer:
+    df.to_excel(writer, sheet_name="Təmiz məlumat", index=False)
+    kredit_cedvel.to_excel(writer, sheet_name="Kredit faizləri")
+    emanet_cedvel.to_excel(writer, sheet_name="Əmanət faizləri")
