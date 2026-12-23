@@ -1,4 +1,4 @@
-# Müəllif: [5-ci üzvün adı] — Mərhələ 6 (Excel hesabatı)
+# Müəllif: [Ismet Mecidov] — Mərhələ 6 (Excel hesabatı)
 import pandas as pd
 
 df = pd.read_csv("banklar_temiz.csv")
