@@ -1,0 +1,47 @@
+# Müəllif: [Orxan Imanzade] — Mərhələ 3 (Təhlil, funksiyalar, tövsiyə)
+import pandas as pd
+
+def aylik_odenis(mebleg, illik_faiz, ay):
+    r = illik_faiz / 100 / 12
+    return mebleg * r / (1 - (1 + r) ** (-ay))
+
+aylar = list(range(1, 49))
+
+def emanet_boyume(mebleg, illik_faiz, ay):
+    r = illik_faiz / 100 / 12
+    for a in aylar:
+        if a <= ay:
+            mebleg = mebleg * (1 + r)
+    return mebleg
+
+df = pd.read_csv("banklar_temiz.csv")
+
+df["aylik24"] = aylik_odenis(5000, df["illik_faiz"], 24)
+df["artiq24"] = df["aylik24"] * 24 - 5000
+
+kredit24 = df[(df["mehsul_tipi"] == "Kredit") & (df["muddet_ay"] == 24) & (df["min_mebleg"] <= 5000)]
+kredit24 = kredit24.sort_values("artiq24")
+print("--- 5000 AZN kredit, 24 ay ---")
+print(kredit24[["bank", "illik_faiz", "aylik24", "artiq24"]].round(2))
+
+df["qazanc12"] = emanet_boyume(3000, df["illik_faiz"], 12) - 3000
+
+emanet12 = df[(df["mehsul_tipi"] == "Əmanət") & (df["muddet_ay"] == 12) & (df["min_mebleg"] <= 3000)]
+emanet12 = emanet12.sort_values("qazanc12", ascending=False)
+print("--- 3000 AZN əmanət, 12 ay ---")
+print(emanet12[["bank", "illik_faiz", "qazanc12"]].round(2))
+
+def tovsiye(mebleg, tip, ay):
+    cedvel = df[(df["mehsul_tipi"] == tip) & (df["muddet_ay"] == ay) & (df["min_mebleg"] <= mebleg)]
+    if len(cedvel) == 0:
+        return "Uyğun bank yoxdur"
+    if tip == "Kredit":
+        cedvel = cedvel.sort_values("illik_faiz")
+    else:
+        cedvel = cedvel.sort_values("illik_faiz", ascending=False)
+    return cedvel["bank"].tolist()[0]
+
+print("Kredit 5000, 24 ay:", tovsiye(5000, "Kredit", 24))
+print("Əmanət 3000, 12 ay:", tovsiye(3000, "Əmanət", 12))
+print("Əmanət 400, 12 ay:", tovsiye(400, "Əmanət", 12))
+print("Kredit 400, 36 ay:", tovsiye(400, "Kredit", 36))
