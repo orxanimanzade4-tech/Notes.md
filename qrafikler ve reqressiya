@@ -1,0 +1,48 @@
+# Müəllif: [Ersad Ersadli] — Mərhələ 4 və 5 (Qrafiklər və reqressiya modeli)
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, r2_score
+
+df = pd.read_csv("banklar_temiz.csv")
+kredit = df[df["mehsul_tipi"] == "Kredit"]
+emanet = df[df["mehsul_tipi"] == "Əmanət"]
+
+# 1) Kredit faizi (müddət üzrə xətt)
+kredit.pivot_table(index="muddet_ay", columns="bank", values="illik_faiz", aggfunc="mean").plot(marker="o")
+plt.title("Kredit faizi (müddət üzrə)")
+plt.ylabel("İllik faiz (%)")
+plt.tight_layout()
+plt.show()
+
+# 2) Əmanət faizi (müddət üzrə)
+emanet.pivot_table(index="muddet_ay", columns="bank", values="illik_faiz", aggfunc="mean").plot(marker="o")
+plt.title("Əmanət faizi (müddət üzrə)")
+plt.ylabel("İllik faiz (%)")
+plt.tight_layout()
+plt.show()
+
+# 3) 24 aylıq kredit faizləri (bar)
+kredit[kredit["muddet_ay"] == 24].groupby("bank")["illik_faiz"].mean().plot(kind="bar")
+plt.title("24 aylıq kredit faizləri")
+plt.ylabel("İllik faiz (%)")
+plt.tight_layout()
+plt.show()
+
+# Model: illik_faiz ~ muddet_ay (baza ilə müqayisə)
+for ad, alt in [("Kredit", kredit), ("Əmanət", emanet)]:
+    X = alt[["muddet_ay"]]
+    y = alt["illik_faiz"]
+    model = LinearRegression().fit(X, y)
+    pred = model.predict(X)
+    baza = [y.mean()] * len(y)
+    print(f"{ad}: MAE={mean_absolute_error(y, pred):.2f} (baza {mean_absolute_error(y, baza):.2f}), "
+          f"R2={r2_score(y, pred):.3f}, +12 ay={model.coef_[0]*12:.2f} bənd")
+
+# Bonus: one-hot bank amili
+for ad, alt in [("Kredit", kredit), ("Əmanət", emanet)]:
+    X_bonus = pd.get_dummies(alt[["muddet_ay", "bank"]], columns=["bank"], drop_first=True)
+    y = alt["illik_faiz"]
+    m_bonus = LinearRegression().fit(X_bonus, y)
+    p_bonus = m_bonus.predict(X_bonus)
+    print(f"{ad} (bank one-hot): MAE={mean_absolute_error(y, p_bonus):.2f}, R2={r2_score(y, p_bonus):.3f}")
