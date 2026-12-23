@@ -1,4 +1,4 @@
-# Müəllif: [1-ci üzvün adı] — Mərhələ 1 (İdxal və yoxlama)
+# Müəllif: [Ismayil Memmedov] — Mərhələ 1 (İdxal və yoxlama)
 import pandas as pd
 
 ham = pd.read_csv("qrup4_banklar.csv")
