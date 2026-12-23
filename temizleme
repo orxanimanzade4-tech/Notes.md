@@ -1,0 +1,21 @@
+# Hissə 2 — Təmizləmə (`banklar_temiz.csv`)
+# Müəllif / Üzv: Ersad Ersadli
+
+import pandas as pd
+
+# 1. Xam məlumatı oxu
+ham = pd.read_csv("qrup4_banklar.csv")
+
+# 2. Təmizləmə addımları
+df = ham.copy()
+df["mehsul_tipi"] = df["mehsul_tipi"].str.strip().str.title()
+df = df.drop_duplicates()
+df = df[df["illik_faiz"] < 50]
+df = df.dropna(subset=["min_mebleg"])
+
+# 3. Təmiz faylı yadda saxla
+df.to_csv("banklar_temiz.csv", index=False)
+
+print("Xam sətir sayı:", len(ham))
+print("Təmiz sətir sayı:", len(df))
+print("Silinən sətir sayı:", len(ham) - len(df))
